@@ -1,0 +1,338 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Pro Chess Hub | Puzzle Practice</title>
+    <link rel="stylesheet" href="dashboard-style.css">
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;700;800&display=swap" rel="stylesheet">
+    <style>
+        .practice-container {
+            display: flex;
+            gap: 30px;
+            margin-top: 25px;
+            align-items: flex-start;
+        }
+
+        /* Tactical Mode Selector Cards */
+        .theme-selector-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 15px;
+            margin-bottom: 25px;
+        }
+
+        .motif-card {
+            background: var(--card-dark);
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
+            padding: 15px;
+            cursor: pointer;
+            text-align: center;
+            transition: all 0.2s ease;
+        }
+
+        .motif-card:hover, .motif-card.active-motif {
+            border-color: var(--accent-blue);
+            background: rgba(76, 188, 212, 0.05);
+        }
+
+        .motif-card h4 {
+            margin-bottom: 4px;
+            font-size: 1rem;
+        }
+
+        .motif-card p {
+            font-size: 0.75rem;
+            color: #94a3b8;
+        }
+
+        /* Practice Arena Play Area */
+        .practice-workspace {
+            flex: 1.5;
+            background: var(--card-dark);
+            border-radius: 12px;
+            padding: 25px;
+            border: 1px solid var(--border-color);
+        }
+
+        #practice-board {
+            display: grid;
+            grid-template-columns: repeat(8, 50px);
+            grid-template-rows: repeat(8, 50px);
+            border: 4px solid #333;
+            border-radius: 4px;
+            margin: 20px auto;
+            width: 400px;
+        }
+
+        .p-square {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 34px;
+            cursor: pointer;
+            user-select: none;
+        }
+        .w-sq { background: #ebecd0; color: #222; }
+        .b-sq { background: #779556; color: #222; }
+        .p-selected { background-color: rgba(246, 246, 105, 0.8) !important; }
+
+        .sidebar-panel {
+            flex: 1;
+            background: var(--card-dark);
+            border-radius: 12px;
+            padding: 25px;
+            border: 1px solid var(--border-color);
+            min-height: 520px;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+        }
+
+        .alert-box {
+            padding: 12px;
+            border-radius: 6px;
+            font-weight: 600;
+            text-align: center;
+            margin-top: 15px;
+            display: none;
+        }
+
+        .btn-action {
+            background: var(--accent-blue);
+            color: #000;
+            padding: 12px;
+            width: 100%;
+            border: none;
+            border-radius: 6px;
+            font-weight: 700;
+            cursor: pointer;
+            margin-top: 15px;
+        }
+    </style>
+</head>
+<body>
+    <div class="dashboard-container">
+        <aside class="sidebar">
+            <div class="logo-area"><span class="logo-icon">👑</span><h2>GRANDMASTER</h2></div>
+            <nav class="nav-menu">
+ <a href="dashboard.html" class="nav-item active"><span class="icon">🏠</span> Home</a>
+                <a href="play.html" class="nav-item"><span class="icon">🎮</span> Play <span class="badge neon">LIVE</span></a>
+                <a href="mode.html" class="nav-item"><span class="icon">⚔️</span> Mode <span class="badge neon">LIVE</span></a>
+                <a href="ai.html" class="nav-item"><span class="icon">🤖</span> Vs AI</a>
+                <a href="learning.html" class="nav-item"><span class="icon">📖</span>Learning</a>
+                <a href="daily-puzzle.html" class="nav-item"><span class="icon">📅</span> Daily Puzzle</a>
+                <a href="puzzle-quest.html" class="nav-item"><span class="icon">👑</span> Puzzle Quest</a>
+                <a href="puzzle-practice.html" class="nav-item"><span class="icon">🧩</span> Practice Mode</a>
+                <a href="analysis.html" class="nav-item"><span class="icon">📈</span> Game Analysis</a>
+                <a href="leaderboard.html" class="nav-item"><span class="icon">📊</span> Leaderboard</a>
+            </nav>
+            <div class="sidebar-footer"><button onclick="logout()" class="btn-logout">🚪 Logout</button></div>
+        </aside>
+
+        <main class="main-content">
+            <header class="top-header">
+                <div class="header-left"><h1>Tactical Motif Practice</h1></div>
+                <div class="header-right"><div class="user-profile-icon">👤</div></div>
+            </header>
+
+            <div class="practice-container">
+                <div class="practice-workspace">
+                    <div class="theme-selector-grid">
+                        <div class="motif-card active-motif" id="motif-fork" onclick="switchMotif('fork')">
+                            <h4>Forks</h4>
+                            <p>Double attacks</p>
+                        </div>
+                        <div class="motif-card" id="motif-pin" onclick="switchMotif('pin')">
+                            <h4>Pins</h4>
+                            <p>Immobilize pieces</p>
+                        </div>
+                        <div class="motif-card" id="motif-skewer" onclick="switchMotif('skewer')">
+                            <h4>Skewers</h4>
+                            <p>Through-attacks</p>
+                        </div>
+                    </div>
+
+                    <div id="practice-board"></div>
+                </div>
+
+                <div class="sidebar-panel">
+                    <div>
+                        <h3 style="color: var(--accent-gold);" id="panel-motif-title">Fork Motifs Mode</h3>
+                        <p style="color: #94a3b8; font-size: 0.9rem; margin-top: 8px; line-height: 1.5;">
+                            Train your brain to recognize patterns automatically. Select elements on board to run variations.
+                        </p>
+                        
+                        <div id="alert-box" class="alert-box"></div>
+                    </div>
+
+                    <div>
+                        <p style="font-size:0.85rem; color:#64748b; text-align:center;">Streak: <span id="streak-counter" style="color:#fff; font-weight:bold;">0</span> solved</p>
+                        <button class="btn-action" onclick="generateSessionPuzzle()">NEXT RANDOM PATTERN</button>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <script>
+        if (!localStorage.getItem("user")) { window.location.href = "login.html"; }
+        function logout() { localStorage.removeItem("user"); window.location.href = "login.html"; }
+
+        // --- ENGINE STATE ARCHITECTURE ---
+        let selectedSquare = null;
+        let activeMotifType = 'fork';
+        let currentSolvedState = false;
+        let operationalMatrix = [];
+        let winStreak = 0;
+
+        // Pattern Data Repository Pool
+        const practicePool = {
+            fork: {
+                title: "Fork Motifs Mode",
+                desc: "Find the jumping position where the White Knight dual-attacks both the black King and Rook simultaneously.",
+                board: [
+                    ['', '', '', '', '', '', 'k', ''],
+                    ['', '', '', '', '', '', '', 'r'],
+                    ['', '', '', '', '', '', '', ''],
+                    ['', '', '', '', '', '', '', ''],
+                    ['', '', '', '', '', '', '', ''],
+                    ['', '', '', 'N', '', '', '', ''],
+                    ['', '', '', '', '', '', '', ''],
+                    ['', '', '', '', '', '', 'K', '']
+                ],
+                from: {r:5, c:3}, to: {r:2, c:5} // Nd6+ forks king on g8 and rook on h7
+            },
+            pin: {
+                title: "Absolute Pin Mode",
+                desc: "Pin the black Queen against their King along the vulnerable diagonal axis using your Bishop.",
+                board: [
+                    ['', '', '', '', '', '', 'k', ''],
+                    ['', '', '', '', '', 'q', '', ''],
+                    ['', '', '', '', '', '', '', ''],
+                    ['', '', '', '', '', '', '', ''],
+                    ['', '', '', '', '', '', '', ''],
+                    ['', '', '', '', '', '', '', ''],
+                    ['', 'B', '', '', '', '', '', ''],
+                    ['', '', '', '', '', '', 'K', '']
+                ],
+                from: {r:6, c:1}, to: {r:2, c:5} // Bc5 pins queen on f7 against king on g8
+            },
+            skewer: {
+                title: "Heavy Skewer Mode",
+                desc: "Blast the Rook down the open horizontal baseline using the White Queen to pierce right through to the back piece.",
+                board: [
+                    ['r', '', '', '', '', '', 'k', ''],
+                    ['', '', '', '', '', '', '', ''],
+                    ['', '', '', '', '', '', '', ''],
+                    ['', '', '', '', '', '', '', ''],
+                    ['', '', '', '', '', '', '', ''],
+                    ['Q', '', '', '', '', '', '', ''],
+                    ['', '', '', '', '', '', '', ''],
+                    ['', '', '', '', '', '', 'K', '']
+                ],
+                from: {r:5, c:0}, to: {r:0, c:0} // Qa8+ skewers King on g8/Rook on a8 setup
+            }
+        };
+
+        const unicodeTokens = { 'r':'♜', 'k':'♚', 'q':'♛', 'R':'♖', 'K':'♔', 'B':'♗', 'Q':'♕', 'N':'♘' };
+
+        function switchMotif(type) {
+            document.querySelectorAll('.motif-card').forEach(c => c.classList.remove('active-motif'));
+            document.getElementById(`motif-${type}`).classList.add('active-motif');
+            activeMotifType = type;
+            generateSessionPuzzle();
+        }
+
+        function generateSessionPuzzle() {
+            currentSolvedState = false;
+            selectedSquare = null;
+            document.getElementById('alert-box').style.display = 'none';
+
+            const dataset = practicePool[activeMotifType];
+            document.getElementById('panel-motif-title').innerText = dataset.title;
+            
+            // Generate matrix deep replica clone map layout
+            operationalMatrix = dataset.board.map(row => [...row]);
+            renderBoard();
+        }
+
+        function renderBoard() {
+            const boardEl = document.getElementById('practice-board');
+            boardEl.innerHTML = '';
+
+            for (let r = 0; r < 8; r++) {
+                for (let c = 0; c < 8; c++) {
+                    const sq = document.createElement('div');
+                    sq.className = `p-square ${(r + c) % 2 === 0 ? 'w-sq' : 'b-sq'}`;
+                    
+                    if (selectedSquare && selectedSquare.r === r && selectedSquare.c === c) {
+                        sq.classList.add('p-selected');
+                    }
+
+                    const token = operationalMatrix[r][c];
+                    if (token) {
+                        sq.textContent = unicodeTokens[token];
+                        sq.style.color = token === token.toUpperCase() ? "#fff" : "#000";
+                    }
+
+                    sq.onclick = () => handleSquareInteraction(r, c);
+                    boardEl.appendChild(sq);
+                }
+            }
+        }
+
+        function handleSquareInteraction(r, c) {
+            if (currentSolvedState) return;
+            const puzzleObjective = practicePool[activeMotifType];
+
+            if (selectedSquare) {
+                if (selectedSquare.r === puzzleObjective.from.r && selectedSquare.c === puzzleObjective.from.c && r === puzzleObjective.to.r && c === puzzleObjective.to.col?.[c] || c === puzzleObjective.to.c) {
+                    // Correct sequence completed execution logic pathway block
+                    operationalMatrix[r][c] = operationalMatrix[selectedSquare.r][selectedSquare.c];
+                    operationalMatrix[selectedSquare.r][selectedSquare.c] = '';
+                    selectedSquare = null;
+                    currentSolvedState = true;
+                    winStreak++;
+                    document.getElementById('streak-counter').innerText = winStreak;
+                    triggerAlert(true, "⚡ Splendid Move! Pattern executed flawlessly.");
+                    renderBoard();
+                    return;
+                } else {
+                    const token = operationalMatrix[r][c];
+                    if (token && token === token.toUpperCase()) {
+                        selectedSquare = { r, c };
+                        renderBoard();
+                    } else {
+                        triggerAlert(false, "❌ Invalid path selection. Look closer at the structure.");
+                        selectedSquare = null;
+                        winStreak = 0; // Reset tactical accuracy sequence counter
+                        document.getElementById('streak-counter').innerText = winStreak;
+                        renderBoard();
+                    }
+                }
+                return;
+            }
+
+            const token = operationalMatrix[r][c];
+            if (token && token === token.toUpperCase()) {
+                selectedSquare = { r, c };
+                renderBoard();
+            }
+        }
+
+        function triggerAlert(isWin, message) {
+            const box = document.getElementById('alert-box');
+            box.innerText = message;
+            box.style.display = 'block';
+            box.style.background = isWin ? 'rgba(46, 204, 113, 0.2)' : 'rgba(231, 76, 60, 0.2)';
+            box.style.color = isWin ? '#2ecc71' : '#e74c3c';
+            box.style.border = `1px solid ${isWin ? '#2ecc71' : '#e74c3c'}`;
+        }
+
+        // Bootstrapping execution sequences immediately on load
+        generateSessionPuzzle();
+    </script>
+</body>
+</html>

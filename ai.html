@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Pro Chess Hub | Live Multiplayer Arena</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body class="theme-classic">
+
+    <div id="screen-landing" class="screen">
+        <div class="auth-box">
+            <h1>AI MODE</h1>
+            <div class="mode-container">
+                <div class="mode-card" onclick="showScreen('screen-ai-setup')">
+                    <div class="icon">🤖</div>
+                    <h2>AI Mode</h2>
+                    <p>Challenge the computer</p>
+                </div>
+                 <button class="btn-back" onclick="goHome()">← Back to Home</button>
+            </div>
+        </div>
+    </div>
+
+
+    <div id="screen-ai-setup" class="screen hidden">
+        <div class="auth-box">
+            <h2>AI Challenge</h2>
+            <div class="input-group">
+                <input type="text" id="ai-player-name" placeholder="Your Name">
+                <select id="ai-difficulty">
+                    <option value="easy">Level: Easy (Random)</option>
+                    <option value="medium">Level: Medium (Standard)</option>
+                    <option value="hard">Level: hard</option>
+                </select>
+            </div>
+            <button class="btn-start" onclick="startAI()">Enter Arena</button>
+            <button class="btn-back" onclick="showScreen('screen-landing')">Back</button>
+        </div>
+    </div>
+
+    <div id="screen-game" class="screen hidden">
+        <div class="game-header">
+            <div id="player-white-tag" class="player-tag">White: Player 1</div>
+            <div id="turn-status">White's Turn</div>
+            <div id="player-black-tag" class="player-tag">Black: Player 2</div>
+        </div>
+
+        <div class="game-wrapper">
+            <div class="side-panel">
+                <h3>History</h3>
+                <div id="move-history"></div>
+            </div>
+
+            <div class="main-stage">
+                <div id="chessboard"></div>
+                <div class="controls">
+                    <button class="btn-util" onclick="showScreen('screen-landing')">Exit</button>
+                    <button class="btn-util" onclick="resetGame()">Reset</button>
+                    <select id="theme-select" onchange="changeTheme()">
+                        <option value="classic">Classic Wood</option>
+                        <option value="emerald">Emerald</option>
+                        <option value="bloodmoon">Blood Moon</option>
+                        <option value="sandstone">Sandstone</option>
+                    </select>
+                </div>
+            </div>
+
+            <div class="side-panel">
+                <h3>Captured</h3>
+                <div id="captured-white" class="captured-box"></div>
+                <div id="captured-black" class="captured-box"></div>
+            </div>
+        </div>
+    </div>
+
+    <div id="game-over-overlay" class="hidden">
+        <div class="overlay-content">
+            <h2 id="winner-text">White Wins!</h2>
+            <button onclick="resetGame()">Play Again</button>
+        </div>
+    </div>
+
+    <script src=ai.js></script>
+</body>
+</html>

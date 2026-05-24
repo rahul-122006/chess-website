@@ -1,0 +1,562 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Pro Chess Hub | Analysis Lab</title>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;700;800&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg-dark: #0f172a;
+            --card-dark: #1e293b;
+            --border-color: #334155;
+            --accent-blue: #38bdf8;
+            --accent-gold: #fbbf24;
+            --square-white: #f0d9b5;
+            --square-black: #b58863;
+            --square-select: rgba(247, 247, 105, 0.75);
+            --text-light: #f8fafc;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Plus Jakarta Sans', sans-serif;
+        }
+
+        body {
+            background-color: var(--bg-dark);
+            color: var(--text-light);
+            display: flex;
+            min-height: 100vh;
+        }
+
+        .dashboard-container {
+            display: flex;
+            width: 100%;
+        }
+
+        /* Sidebar Navigation Layout styling */
+        .sidebar {
+            width: 260px;
+            background: #0b0f19;
+            border-right: 1px solid var(--border-color);
+            display: flex;
+            flex-direction: column;
+            padding: 24px;
+        }
+
+        .logo-area {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            margin-bottom: 35px;
+        }
+        .logo-area h2 {
+            font-size: 1.25rem;
+            font-weight: 800;
+            letter-spacing: 1px;
+            color: var(--accent-gold);
+        }
+
+        .nav-menu {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            flex: 1;
+        }
+
+        .nav-item {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 12px 16px;
+            color: #94a3b8;
+            text-decoration: none;
+            font-weight: 600;
+            font-size: 0.9rem;
+            border-radius: 8px;
+            transition: all 0.2s;
+        }
+        .nav-item:hover, .nav-item.active {
+            color: #fff;
+            background: rgba(255, 255, 255, 0.05);
+        }
+        .nav-item.active {
+            border-left: 4px solid var(--accent-blue);
+            background: rgba(56, 189, 248, 0.08);
+            color: var(--accent-blue);
+        }
+
+        .btn-logout {
+            background: transparent;
+            border: 1px solid #ef4444;
+            color: #ef4444;
+            width: 100%;
+            padding: 10px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-weight: 600;
+            transition: all 0.2s;
+        }
+        .btn-logout:hover {
+            background: #ef4444;
+            color: #fff;
+        }
+
+        /* Main Workspace Content View */
+        .main-content {
+            flex: 1;
+            padding: 40px;
+            overflow-y: auto;
+        }
+
+        .top-header {
+            margin-bottom: 30px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .top-header h1 { font-size: 1.75rem; font-weight: 800; }
+
+        .analysis-container {
+            display: flex;
+            gap: 30px;
+            align-items: flex-start;
+            flex-wrap: wrap;
+        }
+
+        /* Interactive Dynamic Evaluation Bar */
+        .eval-bar-wrapper {
+            width: 28px;
+            height: 480px;
+            background: #111;
+            border-radius: 6px;
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+            border: 2px solid #333;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.5);
+        }
+
+        .eval-black {
+            background: #222;
+            width: 100%;
+            height: 50%;
+            transition: height 0.5s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        .eval-white {
+            background: #ffffff;
+            width: 100%;
+            flex: 1;
+        }
+
+        /* Chessboard Arena */
+        #analysis-board {
+            display: grid;
+            grid-template-columns: repeat(8, 60px);
+            grid-template-rows: repeat(8, 60px);
+            border: 6px solid #1e293b;
+            border-radius: 8px;
+            box-shadow: 0 15px 35px rgba(0,0,0,0.5);
+            position: relative;
+        }
+
+        .a-square {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 42px;
+            cursor: pointer;
+            user-select: none;
+            position: relative;
+            transition: background-color 0.15s ease;
+        }
+
+        .w-sq { background: var(--square-white); }
+        .b-sq { background: var(--square-black); }
+        .a-selected { background-color: var(--square-select) !important; }
+        
+        /* Available move destination dot indicator */
+        .a-square.movable::after {
+            content: '';
+            width: 16px;
+            height: 16px;
+            background: rgba(0, 0, 0, 0.15);
+            border-radius: 50%;
+            position: absolute;
+        }
+
+        /* Piece rendering styling overrides */
+        .chess-piece {
+            transition: transform 0.1s ease;
+            z-index: 2;
+        }
+        .chess-piece.white-piece {
+            color: #ffffff;
+            text-shadow: 0 2px 4px rgba(0,0,0,0.4), 0 0 1px #000;
+        }
+        .chess-piece.black-piece {
+            color: #1a1a1a;
+            text-shadow: 0 2px 4px rgba(0,0,0,0.2), 0 0 1px #fff;
+        }
+
+        /* Sidebar Control Center Panel Layout */
+        .analysis-sidebar {
+            width: 380px;
+            background: var(--card-dark);
+            border-radius: 14px;
+            padding: 25px;
+            border: 1px solid var(--border-color);
+            min-height: 480px;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.15);
+        }
+
+        .engine-status-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            background: rgba(56, 185, 248, 0.1);
+            color: var(--accent-blue);
+            padding: 6px 12px;
+            border-radius: 6px;
+            font-size: 0.75rem;
+            font-weight: 700;
+            border: 1px solid rgba(56, 185, 248, 0.2);
+            margin-bottom: 15px;
+        }
+
+        .move-log-box {
+            background: #0f172a;
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
+            height: 200px;
+            padding: 12px;
+            overflow-y: auto;
+            font-family: 'Courier New', Courier, monospace;
+            font-size: 0.85rem;
+            color: #cbd5e1;
+            margin-top: 15px;
+            line-height: 1.6;
+        }
+
+        .move-row {
+            display: flex;
+            border-bottom: 1px solid rgba(255,255,255,0.03);
+            padding: 4px 0;
+        }
+        .move-num { width: 45px; color: #64748b; }
+        .move-white { width: 100px; font-weight: 600; color: #f1f5f9; }
+        .move-black { width: 100px; font-weight: 600; color: #94a3b8; }
+
+        .score-display-wrapper {
+            background: rgba(0,0,0,0.15);
+            padding: 12px;
+            border-radius: 8px;
+            border: 1px solid rgba(255,255,255,0.05);
+            text-align: center;
+            font-weight: 700;
+            font-size: 0.95rem;
+            margin-bottom: 15px;
+        }
+
+        .btn-panel-row {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 12px;
+        }
+
+        .btn-action {
+            background: #334155;
+            color: #fff;
+            border: 1px solid var(--border-color);
+            padding: 14px;
+            border-radius: 8px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+        }
+        .btn-action:hover { background: #475569; }
+        .btn-reset { background: var(--accent-blue); color: #0f172a; border: none; font-weight: 700; }
+        .btn-reset:hover { background: #7dd3fc; transform: translateY(-1px); }
+    </style>
+</head>
+<body>
+    <div class="dashboard-container">
+        <aside class="sidebar">
+            <div class="logo-area"><span style="font-size: 1.75rem;">👑</span><h2>GRANDMASTER</h2></div>
+            <nav class="nav-menu">
+ <a href="dashboard.html" class="nav-item active"><span class="icon">🏠</span> Home</a>
+                <a href="play.html" class="nav-item"><span class="icon">🎮</span> Play <span class="badge neon">LIVE</span></a>
+                <a href="mode.html" class="nav-item"><span class="icon">⚔️</span> Mode <span class="badge neon">LIVE</span></a>
+                <a href="ai.html" class="nav-item"><span class="icon">🤖</span> Vs AI</a>
+                <a href="learning.html" class="nav-item"><span class="icon">📖</span>Learning</a>
+                <a href="daily-puzzle.html" class="nav-item"><span class="icon">📅</span> Daily Puzzle</a>
+                <a href="puzzle-quest.html" class="nav-item"><span class="icon">👑</span> Puzzle Quest</a>
+                <a href="puzzle-practice.html" class="nav-item"><span class="icon">🧩</span> Practice Mode</a>
+                <a href="analysis.html" class="nav-item"><span class="icon">📈</span> Game Analysis</a>
+                <a href="leaderboard.html" class="nav-item"><span class="icon">📊</span> Leaderboard</a>
+            <div class="sidebar-footer"><button onclick="logout()" class="btn-logout">🚪 Logout</button></div>
+        </aside>
+
+        <main class="main-content">
+            <header class="top-header">
+                <div class="header-left"><h1>Engine Analysis Board Lab</h1></div>
+                <div class="header-right"><div class="user-profile-icon" style="font-size:1.5rem; cursor:pointer;">👤</div></div>
+            </header>
+
+            <div class="analysis-container">
+                <div class="eval-bar-wrapper">
+                    <div id="black-eval-fill" class="eval-black"></div>
+                    <div class="eval-white"></div>
+                </div>
+
+                <div id="analysis-board"></div>
+
+                <div class="analysis-sidebar">
+                    <div>
+                        <div class="engine-status-badge">⚡ STOCKFISH CALCULATION SIMULATION ACTIVE</div>
+                        <h3 style="color: var(--accent-gold); font-size: 1.1rem;">Sandbox Practice Sandbox</h3>
+                        <p style="color: #94a3b8; font-size: 0.85rem; margin-top: 6px; line-height: 1.5;">
+                            Move pieces freely for both sides. The engine recalculates position advantages and real-time material parameters with every move.
+                        </p>
+                        
+                        <div class="move-log-box" id="move-log">
+                            </div>
+                    </div>
+
+                    <div>
+                        <div class="score-display-wrapper" id="score-display">
+                            Material Balance: 0.00
+                        </div>
+                        <div class="btn-panel-row">
+                            <button class="btn-action btn-reset" onclick="resetSandbox()">🔄 RESET BOARD</button>
+                            <button class="btn-action" onclick="flipBoardOrientation()">🔄 FLIP SIDES</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <script>
+        // System Auth Check Mock validation
+        if (!localStorage.getItem("user")) {
+            localStorage.setItem("user", "GrandmasterPlayer");
+        }
+        function logout() {
+            localStorage.removeItem("user");
+            alert("Logging out from application console system configuration context.");
+        }
+
+        // --- UNICODE GRAPHICS DICTIONARY MAP ---
+        const unicodePieces = {
+            'R': '♜', 'N': '♞', 'B': '♝', 'Q': '♛', 'K': '♚', 'P': '♟',
+            'r': '♖', 'n': '♘', 'b': '♗', 'q': '♕', 'k': '♔', 'p': '♙'
+        };
+
+        const pieceWeightValues = {
+            'P': 1, 'N': 3, 'B': 3, 'R': 5, 'Q': 9, 'K': 0,
+            'p': -1, 'n': -3, 'b': -3, 'r': -5, 'q': -9, 'k': 0
+        };
+
+        // Internal State Engine
+        let boardMatrix = [];
+        let selectedSq = null;
+        let isFlipped = false;
+        let movesHistory = [];
+
+        // Clean Setup Array Mapping
+        const baseStartingMatrix = [
+            ['R', 'N', 'B', 'Q', 'K', 'B', 'N', 'R'],
+            ['P', 'P', 'P', 'P', 'P', 'P', 'P', 'P'],
+            ['', '', '', '', '', '', '', ''],
+            ['', '', '', '', '', '', '', ''],
+            ['', '', '', '', '', '', '', ''],
+            ['', '', '', '', '', '', '', ''],
+            ['p', 'p', 'p', 'p', 'p', 'p', 'p', 'p'],
+            ['r', 'n', 'b', 'q', 'k', 'b', 'n', 'r']
+        ];
+
+        function resetSandbox() {
+            boardMatrix = JSON.parse(JSON.stringify(baseStartingMatrix));
+            selectedSq = null;
+            movesHistory = [];
+            renderSandboxBoard();
+            calculateRealtimeMetrics();
+            updateMoveLogDisplay();
+        }
+
+        function renderSandboxBoard() {
+            const boardEl = document.getElementById('analysis-board');
+            boardEl.innerHTML = '';
+
+            for (let r = 0; r < 8; r++) {
+                // Adjust for orientation view shifts
+                let actualRow = isFlipped ? (7 - r) : r;
+
+                for (let c = 0; c < 8; c++) {
+                    let actualCol = isFlipped ? (7 - c) : c;
+                    const tokenPiece = boardMatrix[actualRow][actualCol];
+
+                    const square = document.createElement('div');
+                    square.className = `a-square ${(actualRow + actualCol) % 2 === 0 ? 'w-sq' : 'b-sq'}`;
+                    square.dataset.row = actualRow;
+                    square.dataset.col = actualCol;
+
+                    if (tokenPiece) {
+                        const pieceSpan = document.createElement('span');
+                        pieceSpan.className = `chess-piece ${tokenPiece === tokenPiece.toUpperCase() ? 'black-piece' : 'white-piece'}`;
+                        pieceSpan.innerHTML = unicodePieces[tokenPiece];
+                        square.appendChild(pieceSpan);
+                    }
+
+                    // Apply visual highlight selection class tracking metrics
+                    if (selectedSq && selectedSq.row === actualRow && selectedSq.col === actualCol) {
+                        square.classList.add('a-selected');
+                    }
+
+                    square.addEventListener('click', () => handleSquareInteraction(actualRow, actualCol));
+                    boardEl.appendChild(square);
+                }
+            }
+        }
+
+        function handleSquareInteraction(r, c) {
+            const currentTargetPiece = boardMatrix[r][c];
+
+            // If a piece is already selected, try to move it
+            if (selectedSq) {
+                if (selectedSq.row === r && selectedSq.col === c) {
+                    selectedSq = null; // Deselect
+                    renderSandboxBoard();
+                    return;
+                }
+
+                // Execute move sequence placement step
+                const movingPiece = boardMatrix[selectedSq.row][selectedSq.col];
+                
+                // Track historical record context parameters
+                logMoveRecord(movingPiece, selectedSq, {row: r, col: c});
+
+                boardMatrix[r][c] = movingPiece;
+                boardMatrix[selectedSq.row][selectedSq.col] = '';
+                selectedSq = null;
+
+                renderSandboxBoard();
+                calculateRealtimeMetrics();
+                updateMoveLogDisplay();
+                
+                // Audio synthesis trick for click feedback feel
+                playSystemTickAudio();
+            } else {
+                // Select a piece if one exists on the square
+                if (currentTargetPiece !== '') {
+                    selectedSq = { row: r, col: c };
+                    renderSandboxBoard();
+                }
+            }
+        }
+
+        function logMoveRecord(piece, from, to) {
+            const files = ['a','b','c','d','e','f','g','h'];
+            const ranks = ['8','7','6','5','4','3','2','1'];
+            const moveNotation = `${piece.toUpperCase() !== 'P' ? piece.toUpperCase() : ''}${files[from.col]}${ranks[from.row]}→${files[to.col]}${ranks[to.row]}`;
+            movesHistory.push(moveNotation);
+        }
+
+        function updateMoveLogDisplay() {
+            const logBox = document.getElementById('move-log');
+            logBox.innerHTML = '';
+            
+            if(movesHistory.length === 0) {
+                logBox.innerHTML = '<div>[Analysis System Initiated] Ready for move variations...</div>';
+                return;
+            }
+
+            let outputHtml = '';
+            for (let i = 0; i < movesHistory.length; i += 2) {
+                const moveNum = Math.floor(i / 2) + 1;
+                const whiteMove = movesHistory[i] || '';
+                const blackMove = movesHistory[i+1] || '';
+                
+                outputHtml += `
+                    <div class="move-row">
+                        <div class="move-num">${moveNum}.</div>
+                        <div class="move-white">${whiteMove}</div>
+                        <div class="move-black">${blackMove}</div>
+                    </div>`;
+            }
+            logBox.innerHTML = outputHtml;
+            logBox.scrollTop = logBox.scrollHeight;
+        }
+
+        function calculateRealtimeMetrics() {
+            let runningBalanceScore = 0;
+
+            for (let r = 0; r < 8; r++) {
+                for (let c = 0; c < 8; c++) {
+                    const activePiece = boardMatrix[r][c];
+                    if (activePiece) {
+                        runningBalanceScore += pieceWeightValues[activePiece];
+                    }
+                }
+            }
+
+            const displayEl = document.getElementById('score-display');
+            // White pieces are lowercase in this template matrix config, meaning negative balance favors White
+            const clearScore = -runningBalanceScore; 
+
+            if (clearScore === 0) {
+                displayEl.innerText = "Material Balance: 0.00 (Equal Evaluation)";
+                displayEl.style.color = '#fff';
+            } else {
+                const absoluteSign = clearScore > 0 ? '+' : '';
+                const winningSide = clearScore > 0 ? 'White' : 'Black';
+                displayEl.innerText = `Material Balance: ${absoluteSign}${clearScore}.00 (${winningSide} Advantage)`;
+                displayEl.style.color = clearScore > 0 ? '#fff' : (--accent-gold);
+            }
+
+            // Dynamic Adjustments parameters bound rules mapping
+            let blackPercentage = 50 - (clearScore * 4); 
+            if (blackPercentage > 95) blackPercentage = 95;
+            if (blackPercentage < 5) blackPercentage = 5;
+
+            document.getElementById('black-eval-fill').style.height = `${blackPercentage}%`;
+        }
+
+        function flipBoardOrientation() {
+            isFlipped = !isFlipped;
+            renderSandboxBoard();
+        }
+
+        function playSystemTickAudio() {
+            try {
+                const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+                const osc = audioCtx.createOscillator();
+                const gain = audioCtx.createGain();
+                osc.type = 'triangle';
+                osc.frequency.setValueAtTime(150, audioCtx.currentTime);
+                gain.gain.setValueAtTime(0.05, audioCtx.currentTime);
+                gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.05);
+                osc.connect(gain);
+                gain.connect(audioCtx.destination);
+                osc.start();
+                osc.stop(audioCtx.currentTime + 0.06);
+            } catch(e) { /* Audio context block protection */ }
+        }
+
+        // Auto Boot strap on compilation window instantiation
+        resetSandbox();
+    </script>
+</body>
+</html

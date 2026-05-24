@@ -1,0 +1,397 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Pro Chess Hub | Puzzle Quest</title>
+    <link rel="stylesheet" href="dashboard-style.css">
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;700;800&display=swap" rel="stylesheet">
+    <style>
+        .quest-container {
+            display: flex;
+            gap: 30px;
+            margin-top: 25px;
+            align-items: flex-start;
+        }
+
+        /* Campaign Map Setup */
+        .campaign-map {
+            flex: 1.5;
+            background: var(--card-dark);
+            border-radius: 12px;
+            padding: 30px;
+            border: 1px solid var(--border-color);
+        }
+
+        .quest-node {
+            display: flex;
+            align-items: center;
+            gap: 20px;
+            background: rgba(255, 255, 255, 0.02);
+            border: 1px solid var(--border-color);
+            padding: 20px;
+            border-radius: 10px;
+            margin-bottom: 15px;
+            position: relative;
+            transition: all 0.2s ease;
+        }
+
+        .quest-node.active-stage {
+            border-color: var(--accent-gold);
+            background: rgba(197, 160, 89, 0.05);
+            box-shadow: 0 0 15px rgba(197, 160, 89, 0.1);
+        }
+
+        .quest-node.locked-stage {
+            opacity: 0.4;
+            pointer-events: none;
+        }
+
+        .node-status-icon {
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.2rem;
+            background: #1e293b;
+            border: 2px solid #334155;
+        }
+
+        .active-stage .node-status-icon {
+            background: var(--accent-gold);
+            color: #000;
+            border-color: var(--accent-gold);
+            animation: pulseGlow 2s infinite;
+        }
+
+        @keyframes pulseGlow {
+            0% { box-shadow: 0 0 0 0 rgba(197, 160, 89, 0.4); }
+            70% { box-shadow: 0 0 0 10px rgba(197, 160, 89, 0); }
+            100% { box-shadow: 0 0 0 0 rgba(197, 160, 89, 0); }
+        }
+
+        .node-info { flex: 1; }
+        .node-info h3 { font-size: 1.1rem; margin-bottom: 4px; }
+        .node-info p { color: #94a3b8; font-size: 0.85rem; }
+
+        /* Quest Board Side Engine */
+        .quest-board-panel {
+            flex: 1.2;
+            background: var(--card-dark);
+            border-radius: 12px;
+            padding: 25px;
+            border: 1px solid var(--border-color);
+            display: none; /* Controlled dynamically via state */
+        }
+
+        #quest-board {
+            display: grid;
+            grid-template-columns: repeat(8, 45px);
+            grid-template-rows: repeat(8, 45px);
+            border: 3px solid #333;
+            border-radius: 4px;
+            margin: 20px auto;
+            width: 360px;
+        }
+
+        .q-square {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 30px;
+            cursor: pointer;
+            user-select: none;
+        }
+        .w-sq { background: #ebecd0; color: #222; }
+        .b-sq { background: #779556; color: #222; }
+        .q-selected { background-color: rgba(246, 246, 105, 0.8) !important; }
+
+        .btn-quest-action {
+            background: var(--accent-gold);
+            color: #000;
+            padding: 12px;
+            width: 100%;
+            border: none;
+            border-radius: 6px;
+            font-weight: 700;
+            cursor: pointer;
+            transition: opacity 0.2s;
+        }
+        .btn-quest-action:hover { opacity: 0.9; }
+    </style>
+</head>
+<body>
+    <div class="dashboard-container">
+        <aside class="sidebar">
+            <div class="logo-area"><span class="logo-icon">👑</span><h2>GRANDMASTER</h2></div>
+            <nav class="nav-menu">
+              <a href="dashboard.html" class="nav-item active"><span class="icon">🏠</span> Home</a>
+                <a href="play.html" class="nav-item"><span class="icon">🎮</span> Play <span class="badge neon">LIVE</span></a>
+                <a href="mode.html" class="nav-item"><span class="icon">⚔️</span> Mode <span class="badge neon">LIVE</span></a>
+                <a href="ai.html" class="nav-item"><span class="icon">🤖</span> Vs AI</a>
+                <a href="learning.html" class="nav-item"><span class="icon">📖</span>Learning</a>
+                <a href="daily-puzzle.html" class="nav-item"><span class="icon">📅</span> Daily Puzzle</a>
+                <a href="puzzle-quest.html" class="nav-item"><span class="icon">👑</span> Puzzle Quest</a>
+                <a href="puzzle-practice.html" class="nav-item"><span class="icon">🧩</span> Practice Mode</a>
+                <a href="analysis.html" class="nav-item"><span class="icon">📈</span> Game Analysis</a>
+                <a href="leaderboard.html" class="nav-item"><span class="icon">📊</span> Leaderboard</a>
+            </nav>
+            <div class="sidebar-footer"><button onclick="logout()" class="btn-logout">🚪 Logout</button></div>
+        </aside>
+
+        <main class="main-content">
+            <header class="top-header">
+                <div class="header-left"><h1>Campaign Puzzle Quest</h1></div>
+                <div class="header-right"><div class="user-profile-icon">👤</div></div>
+            </header>
+
+            <div class="quest-container">
+                <div class="campaign-map">
+                    <h2 style="margin-bottom: 20px; color: var(--accent-blue);">Chapter 1: Tactical Foundations</h2>
+                    
+                    <div id="node-1" class="quest-node active-stage" onclick="loadQuestStage(1)">
+                        <div class="node-status-icon" id="status-icon-1">⚔️</div>
+                        <div class="node-info">
+                            <h3>Stage 1: The Outpost Rook Sacrifice</h3>
+                            <p>Expose target files using structural forcing capture sequences.</p>
+                        </div>
+                        <span style="font-weight: bold; color: var(--accent-gold);">+10 TP</span>
+                    </div>
+
+                    <div id="node-2" class="quest-node locked-stage" onclick="loadQuestStage(2)">
+                        <div class="node-status-icon" id="status-icon-2">🔒</div>
+                        <div class="node-info">
+                            <h3>Stage 2: Smothered Mate Trap</h3>
+                            <p>Use coordinates to trap the king using a jumping knight configuration.</p>
+                        </div>
+                        <span style="font-weight: bold; color: #7f8c8d;">+20 TP</span>
+                    </div>
+                </div>
+
+                <div class="quest-board-panel" id="quest-interaction-panel">
+                    <h2 id="quest-title" style="color: var(--accent-gold);">Stage Challenge</h2>
+                    <p id="quest-desc" style="color: #94a3b8; font-size: 0.9rem; margin-top: 5px;"></p>
+                    
+                    <div id="quest-board"></div>
+                    
+                    <div id="quest-feedback" style="text-align: center; font-weight: 600; padding: 10px; border-radius: 4px; display: none;"></div>
+                    <button id="quest-retry-btn" class="btn-quest-action" style="background:#334155; color:#fff; margin-top:10px; display:none;" onclick="retryStage()">Retry Stage</button>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <script>
+        if (!localStorage.getItem("user")) { window.location.href = "login.html"; }
+        function logout() { localStorage.removeItem("user"); window.location.href = "login.html"; }
+
+        // --- QUEST CAMPAIGN STATE ---
+        let currentActiveStage = 1;
+        let selectedSq = null;
+        let stageMatrix = [];
+        let stageSolved = false;
+
+        // Configurations for both stages
+        const stageData = {
+            1: {
+                title: "Rook Sacrifice Arena",
+                desc: "White to move. Sacrifice the Rook to drag the King into the open structural line.",
+                board: [
+                    ['', '', '', '', '', '', 'k', ''],
+                    ['', '', '', '', '', '', '', ''],
+                    ['', '', '', '', '', '', '', ''],
+                    ['', '', '', '', '', '', '', ''],
+                    ['', '', '', '', '', '', '', ''],
+                    ['', '', '', '', '', '', '', ''],
+                    ['', '', '', '', '', '', '', ''],
+                    ['', '', '', '', 'R', '', 'K', '']
+                ],
+                solution: { from: {r:7, c:4}, to: {r:0, c:4} } // Rook to index e8 position
+            },
+            2: {
+                title: "Smothered Mate Final",
+                desc: "Deliver the executing smother check using the White Knight.",
+                board: [
+                    ['r', 'n', 'b', '', 'r', 'b', 'k', ''],
+                    ['p', 'p', 'p', '', '', 'p', 'p', 'p'],
+                    ['', '', '', '', '', '', '', ''],
+                    ['', '', '', '', '', '', '', ''],
+                    ['', '', '', '', '', '', 'N', ''],
+                    ['', '', '', '', '', '', '', ''],
+                    ['P', 'P', 'P', '', '', 'P', 'P', 'P'],
+                    ['R', '', '', '', 'R', '', 'K', '']
+                ],
+                solution: { from: {r:4, c:6}, to: {r:0, c:5} } // Knight jumps to f8 target
+            }
+        };
+
+        const symbols = { 'r':'♜', 'k':'♚', 'p':'♟', 'R':'♖', 'K':'♔', 'P':'♙', 'N':'♘' };
+
+        function loadQuestStage(stageNum) {
+            if (stageNum > currentActiveStage) return; // Prevention key for locked steps
+            
+            stageSolved = false;
+            selectedSq = null;
+            document.getElementById('quest-feedback').style.display = 'none';
+            document.getElementById('quest-retry-btn').style.display = 'none';
+
+            const config = stageData[stageNum];
+            document.getElementById('quest-title').innerText = config.title;
+            document.getElementById('quest-desc').innerText = config.desc;
+            
+            // Deep clone structural board profile array matrix
+            stageMatrix = config.board.map(row => [...row]);
+            
+            document.getElementById('quest-interaction-panel').style.display = 'block';
+            renderQuestBoard(stageNum);
+        }
+
+        function renderQuestBoard(stageNum) {
+            const boardEl = document.getElementById('quest-board');
+            boardEl.innerHTML = '';
+
+            for(let r=0; r<8; r++) {
+                for(let c=0; c<8; c++) {
+                    const sq = document.createElement('div');
+                    sq.className = `q-square ${(r+c)%2===0 ? 'w-sq' : 'b-sq'}`;
+                    
+                    if(selectedSq && selectedSq.r === r && selectedSq.c === c) {
+                        sq.classList.add('q-selected');
+                    }
+
+                    const piece = stageMatrix[r][c];
+                    if(piece) {
+                        sq.textContent = symbols[piece];
+                        sq.style.color = piece === piece.toUpperCase() ? "#fff" : "#000";
+                    }
+
+                    sq.onclick = () => handleQuestClick(r, c, stageNum);
+                    boardEl.appendChild(sq);
+                }
+            }
+        }
+
+        function handleQuestClick(r, c, stageNum) {
+            if (stageSolved) return;
+            const targetSolution = stageData[stageNum].solution;
+
+            if (selectedSq) {
+                if (selectedSq.r === targetSolution.from.r && selectedSq.c === targetSolution.from.c && r === targetSolution.to.r && c === targetSolution.to.c) {
+                    // Correct move selection path execution routing block
+                    stageMatrix[r][c] = stageMatrix[selectedSq.r][selectedSq.c];
+                    stageMatrix[selectedSq.r][selectedSq.c] = '';
+                    selectedSq = null;
+                    stageSolved = true;
+                    renderQuestBoard(stageNum);
+                    handleStageSuccess(stageNum);
+                } else {
+                    const piece = stageMatrix[r][c];
+                    if (piece && piece === piece.toUpperCase()) {
+                        selectedSq = { r, c };
+                        renderQuestBoard(stageNum);
+                    } else {
+                        showQuestFeedback(false, "❌ Wrong sequence approach! Your attack sputtered.");
+                        selectedSq = null;
+                        renderQuestBoard(stageNum);
+                    }
+                }
+                return;
+            }
+
+            const piece = stageMatrix[r][c];
+            if (piece && piece === piece.toUpperCase()) {
+                selectedSq = { r, c };
+                renderQuestBoard(stageNum);
+            }
+        }
+
+        function handleStageSuccess(stageNum) {
+            showQuestFeedback(true, "🎉 Stage Accomplished! Tactics parameter validated.");
+            
+            // Switch current element status identifiers to clear values
+            document.getElementById(`status-icon-${stageNum}`).innerText = "✅";
+            
+            if (stageNum === 1 && currentActiveStage === 1) {
+                currentActiveStage = 2;
+                const nextNode = document.getElementById('node-2');
+                nextNode.classList.remove('locked-stage');
+                nextNode.classList.add('active-stage');
+                document.getElementById('status-icon-2').innerText = "⚔️";
+            }
+        }
+
+        function showQuestFeedback(isSuccess, msg) {
+            const el = document.getElementById('quest-feedback');
+            el.innerText = msg;
+            el.style.display = 'block';
+            el.style.background = isSuccess ? 'rgba(46, 204, 113, 0.2)' : 'rgba(231, 76, 60, 0.2)';
+            el.style.color = isSuccess ? '#2ecc71' : '#e74c3c';
+            el.style.border = `1px solid ${isSuccess ? '#2ecc71' : '#e74c3c'}`;
+
+            if(!isSuccess) {
+                document.getElementById('quest-retry-btn').style.display = 'block';
+            }
+        }
+
+        function retryStage() {
+            const currentVisible = document.getElementById('quest-title').innerText.includes("Rook") ? 1 : 2;
+            loadQuestStage(currentVisible);
+        }
+        function handleQuestClick(r, c, stageNum) {
+            if (stageSolved) return;
+
+            if (!selectedSq) {
+                // Select piece if it's white
+                if (stageMatrix[r][c] && stageMatrix[r][c] === stageMatrix[r][c].toUpperCase()) {
+                    selectedSq = { r, c };
+                    renderQuestBoard(stageNum);
+                }
+            } else {
+                // Attempt move
+                const sol = stageData[stageNum].solution;
+                const fb = document.getElementById('quest-feedback');
+                
+                if (selectedSq.r === sol.from.r && selectedSq.c === sol.from.c && r === sol.to.r && c === sol.to.c) {
+                    // Success
+                    fb.textContent = "Correct Move! Strategy Approved.";
+                    fb.style.color = "#2ecc71";
+                    fb.style.display = 'block';
+                    stageSolved = true;
+                    unlockNextStage(stageNum);
+                } else {
+                    // Fail
+                    fb.textContent = "Incorrect move. Try again.";
+                    fb.style.color = "#ff4757";
+                    fb.style.display = 'block';
+                    document.getElementById('quest-retry-btn').style.display = 'block';
+                }
+                selectedSq = null;
+                renderQuestBoard(stageNum);
+            }
+        }
+
+        function unlockNextStage(currentStage) {
+            const nextStage = currentStage + 1;
+            if (stageData[nextStage]) {
+                currentActiveStage = nextStage;
+                const node = document.getElementById(`node-${nextStage}`);
+                node.classList.remove('locked-stage');
+                node.classList.add('active-stage');
+                document.getElementById(`status-icon-${nextStage}`).textContent = "⚔️";
+            }
+        }
+
+        function retryStage() {
+            loadQuestStage(currentActiveStage);
+        }
+    </script>
+</body>
+</html>
+
+        // Auto initialization load phase anchor execution
+        loadQuestStage(1);
+    </script>
+</body>
+</html>

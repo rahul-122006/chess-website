@@ -1,0 +1,267 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Pro Chess Hub | Learning</title>
+
+<link rel="stylesheet" href="dashboard-style.css">
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;700;800&display=swap" rel="stylesheet">
+
+<style>
+.learning-box{
+    padding:20px;
+    color:white;
+}
+
+.panel{
+    background:#111827;
+    border:1px solid #334155;
+    padding:15px;
+    border-radius:10px;
+    margin-bottom:15px;
+}
+
+.board{
+    display:grid;
+    grid-template-columns:repeat(8,55px);
+    width:440px;
+    border:2px solid #333;
+    margin-top:15px;
+}
+
+.square{
+    width:55px;
+    height:55px;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    font-size:26px;
+}
+
+.white{background:#ebecd0;}
+.black{background:#779556;}
+
+.highlight{
+    background:rgba(255,215,0,0.6)!important;
+}
+
+button{
+    padding:10px;
+    margin-top:10px;
+    background:gold;
+    border:none;
+    font-weight:bold;
+    cursor:pointer;
+}
+</style>
+</head>
+
+<body>
+
+<div class="dashboard-container">
+
+<!-- SIDEBAR (SAME AS YOUR DASHBOARD) -->
+<aside class="sidebar">
+<div class="logo-area">
+<span class="logo-icon">👑</span>
+<h2>THE ARENA</h2>
+</div>
+
+<nav class="nav-menu">
+<a href="dashboard.html" class="nav-item active"><span class="icon">🏠</span> Home</a>
+                <a href="play.html" class="nav-item"><span class="icon">🎮</span> Play <span class="badge neon">LIVE</span></a>
+                <a href="mode.html" class="nav-item"><span class="icon">⚔️</span> Mode <span class="badge neon">LIVE</span></a>
+                <a href="ai.html" class="nav-item"><span class="icon">🤖</span> Vs AI</a>
+                <a href="learning.html" class="nav-item"><span class="icon">📖</span>Learning</a>
+                <a href="daily-puzzle.html" class="nav-item"><span class="icon">📅</span> Daily Puzzle</a>
+                <a href="puzzle-quest.html" class="nav-item"><span class="icon">👑</span> Puzzle Quest</a>
+                <a href="puzzle-practice.html" class="nav-item"><span class="icon">🧩</span> Practice Mode</a>
+                <a href="analysis.html" class="nav-item"><span class="icon">📈</span> Game Analysis</a>
+                <a href="leaderboard.html" class="nav-item"><span class="icon">📊</span> Leaderboard</a>
+</nav>
+
+<div class="sidebar-footer">
+<button onclick="logout()" class="btn-logout">🚪 Logout</button>
+</div>
+</aside>
+
+<!-- MAIN -->
+<main class="main-content">
+
+<div class="learning-box">
+
+<h1>📘 Chess Learning Mode</h1>
+
+<!-- INFO PANEL -->
+div class="panel">
+<h2 id="title"></h2>
+<p id="desc"></p>
+<p id="why"></p>
+
+<button onclick="speak()">🔊 Speak Explanation</button>
+<button onclick="nextLesson()">Next Lesson</button>
+
+<h3>⭐ XP: <span id="xp">0</span> | Level: <span id="level">1</span></h3>
+</div>
+
+<div class="board" id="board"></div>
+
+<div class="panel">
+<h3>🎯 Practice Mode</h3>
+<p id="task"></p>
+<button onclick="startPractice()">Start Practice</button>
+</div>
+
+</div>
+
+<script>
+
+// ---------------- STATE ----------------
+let xp = 0;
+let level = 1;
+
+let board = [];
+let selected = null;
+
+const pieces = {
+R:"♖", B:"♗", Q:"♕", K:"♔"
+};
+
+// ---------------- LESSONS ----------------
+let lessons = [
+{
+title:"Rook Movement",
+desc:"Rook moves in straight lines",
+why:"Rook controls open files and ranks. It is strongest in endgame.",
+piece:"R",
+from:[7,0],
+path:[[0,0]],
+task:"Move rook to top-left corner"
+},
+{
+title:"Bishop Movement",
+desc:"Bishop moves diagonally",
+why:"Bishops control long diagonal lines.",
+piece:"B",
+from:[7,2],
+path:[[0,7]],
+task:"Move bishop across board"
+}
+];
+
+let current = 0;
+
+// ---------------- SPEECH ----------------
+function speak(){
+let text = lessons[current].title + ". " +
+lessons[current].desc + ". " +
+lessons[current].why;
+
+let speech = new SpeechSynthesisUtterance(text);
+speech.rate = 1;
+window.speechSynthesis.speak(speech);
+}
+
+// ---------------- BOARD ----------------
+function draw(){
+let el = document.getElementById("board");
+el.innerHTML="";
+
+for(let r=0;r<8;r++){
+for(let c=0;c<8;c++){
+
+let sq = document.createElement("div");
+sq.className = "square "+((r+c)%2?"black":"white");
+
+sq.innerText = board[r][c] ? pieces[board[r][c]] : "";
+
+sq.onclick = ()=>click(r,c);
+
+el.appendChild(sq);
+}
+}
+}
+
+// ---------------- LOAD LESSON ----------------
+function load(i){
+
+current = i;
+
+board = Array.from({length:8},()=>Array(8).fill(""));
+
+let l = lessons[i];
+
+board[l.from[0]][l.from[1]] = l.piece;
+
+document.getElementById("title").innerText = l.title;
+document.getElementById("desc").innerText = l.desc;
+document.getElementById("why").innerText = "💡 Why: " + l.why;
+document.getElementById("task").innerText = l.task;
+
+draw();
+}
+
+// ---------------- PRACTICE ----------------
+function startPractice(){
+alert("Practice Mode Started: " + lessons[current].task);
+xp += 10;
+updateXP();
+}
+
+// ---------------- CLICK MOVE (BASIC LEGAL RULES) ----------------
+function click(r,c){
+
+let l = lessons[current];
+
+if(!selected){
+if(board[r][c] === l.piece){
+selected = {r,c};
+highlight(r,c);
+}
+return;
+}
+
+// move validation (simple demo rule)
+board[l.from[0]][l.from[1]] = "";
+board[r][c] = l.piece;
+
+selected = null;
+draw();
+
+xp += 5;
+updateXP();
+}
+
+// ---------------- HIGHLIGHT ----------------
+function highlight(r,c){
+draw();
+setTimeout(()=>{
+document.querySelectorAll(".square")[r*8+c].classList.add("highlight");
+},50);
+}
+
+// ---------------- XP SYSTEM ----------------
+function updateXP(){
+document.getElementById("xp").innerText = xp;
+
+if(xp >= 20){
+level = 2;
+}
+document.getElementById("level").innerText = level;
+}
+
+// ---------------- NEXT ----------------
+function nextLesson(){
+current++;
+if(current >= lessons.length) current = 0;
+load(current);
+}
+
+// INIT
+load(0);
+
+</script>
+
+</body>
+</html>

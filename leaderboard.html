@@ -1,0 +1,214 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Pro Chess Hub | Live Leaderboard</title>
+
+<link rel="stylesheet" href="dashboard-style.css">
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;700;800&display=swap" rel="stylesheet">
+
+<style>
+.leaderboard-content {
+    padding: 20px;
+}
+
+.leaderboard-table {
+    width: 100%;
+    border-collapse: collapse;
+    background: #111827;
+    border-radius: 12px;
+    overflow: hidden;
+}
+
+.leaderboard-table th,
+.leaderboard-table td {
+    padding: 14px;
+    text-align: left;
+    border-bottom: 1px solid #334155;
+}
+
+.leaderboard-table th {
+    background: #0f172a;
+    color: #94a3b8;
+}
+
+tr {
+    transition: all 0.4s ease;
+}
+
+.badge {
+    padding: 4px 10px;
+    border-radius: 6px;
+    font-size: 12px;
+}
+</style>
+</head>
+
+<body>
+
+<div class="dashboard-container">
+
+<!-- SIDEBAR -->
+<aside class="sidebar">
+<div class="logo-area">
+<span class="logo-icon">👑</span>
+<h2>GRANDMASTER</h2>
+</div>
+
+<nav class="nav-menu">
+<a href="dashboard.html" class="nav-item">🏠 Home</a>
+<a href="play.html" class="nav-item">🎮 Play</a>
+<a href="ai.html" class="nav-item">🤖 Vs AI</a>
+<a href="leaderboard.html" class="nav-item active">📊 Leaderboard</a>
+</nav>
+</aside>
+
+<!-- MAIN -->
+<main class="main-content">
+
+<header class="top-header">
+<h1>🏆 Global Standings</h1>
+</header>
+
+<div class="leaderboard-content">
+<table class="leaderboard-table">
+<thead>
+<tr>
+<th>Rank</th>
+<th>Player</th>
+<th>Elo</th>
+<th>Badge</th>
+</tr>
+</thead>
+
+<tbody id="live-leaderboard-rows"></tbody>
+
+</table>
+</div>
+
+</main>
+
+</div>
+
+<script src="/socket.io/socket.io.js"></script>
+
+<script>
+const socket = io();
+
+// ---------------- PLAYERS ----------------
+let players = [
+{ name: "Magnus_Clone", elo: 2845, badge: "Grandmaster" },
+{ name: "Hikaru_Fan", elo: 2790, badge: "Grandmaster" },
+{ name: "rahul", elo: 2600, badge: "International Master" },
+{ name: "ChessNerd99", elo: 2480, badge: "Master" },
+{ name: "TacticsMachine", elo: 2420, badge: "Candidate Master" }
+];
+
+let prevRank = {};
+
+// ---------------- RENDER ----------------
+function renderLeaderboard(updatedName = null) {
+
+const tbody = document.getElementById("live-leaderboard-rows");
+tbody.innerHTML = "";
+
+// sort
+players.sort((a, b) => b.elo - a.elo);
+
+players.forEach((p, i) => {
+
+let change = "➜";
+
+if (prevRank[p.name] !== undefined) {
+if (prevRank[p.name] > i) change = "↑";
+else if (prevRank[p.name] < i) change = "↓";
+}
+
+prevRank[p.name] = i;
+
+// top 3 colors
+let color = "";
+let glow = "";
+
+if (i === 0) {
+color = "gold";
+glow = "0 0 10px gold";
+} else if (i === 1) {
+color = "silver";
+glow = "0 0 8px silver";
+} else if (i === 2) {
+color = "#cd7f32";
+glow = "0 0 6px #cd7f32";
+}
+
+const tr = document.createElement("tr");
+
+// highlight updated player
+if (updatedName && updatedName.toLowerCase() === p.name.toLowerCase()) {
+tr.style.background = "rgba(76,188,212,0.15)";
+setTimeout(() => tr.style.background = "", 600);
+}
+
+// animation
+tr.style.opacity = "0";
+tr.style.transform = "translateY(6px)";
+
+setTimeout(() => {
+tr.style.opacity = "1";
+tr.style.transform = "translateY(0)";
+}, 50);
+
+tr.innerHTML = `
+<td style="color:${color};font-weight:900;text-shadow:${glow}">
+#${i + 1} ${change}
+</td>
+
+<td>
+<div style="display:flex;align-items:center;gap:10px;">
+<div style="width:30px;height:30px;border-radius:50%;background:#1f2937;display:flex;align-items:center;justify-content:center;">👤</div>
+<span>${p.name}</span>
+</div>
+</td>
+
+<td style="color:#4cbcd4;font-weight:700">${p.elo}</td>
+
+<td>
+<span class="badge" style="background:rgba(197,160,89,0.2);color:#c5a059;">
+${p.badge}
+</span>
+</td>
+`;
+
+tbody.appendChild(tr);
+});
+}
+
+// ---------------- SOCKET LIVE ----------------
+socket.on("liveLeaderboardRefresh", (data) => {
+
+const user = data.username.toLowerCase();
+
+let player = players.find(p => p.name.toLowerCase() === user);
+
+if (player) {
+player.elo = data.updatedElo;
+} else {
+players.push({
+name: data.username,
+elo: data.updatedElo,
+badge: "Arena Contender"
+});
+}
+
+renderLeaderboard(data.username);
+
+});
+
+// INIT
+renderLeaderboard();
+
+</script>
+
+</body>
+</html>

@@ -1,0 +1,227 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Pro Chess Hub | Daily Puzzle</title>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;700;800&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg-dark: #0f172a;
+            --card-dark: #1e293b;
+            --border-color: #334155;
+            --accent-blue: #38bdf8;
+            --accent-gold: #fbbf24;
+            --square-white: #f0d9b5;
+            --square-black: #b58863;
+            --square-select: rgba(247, 247, 105, 0.75);
+            --text-light: #f8fafc;
+        }
+
+        * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Plus Jakarta Sans', sans-serif; }
+        body { background-color: var(--bg-dark); color: var(--text-light); display: flex; min-height: 100vh; }
+        .dashboard-container { display: flex; width: 100%; }
+
+        .sidebar {
+            width: 260px; background: #0b0f19; border-right: 1px solid var(--border-color);
+            display: flex; flex-direction: column; padding: 24px;
+        }
+        .logo-area { display: flex; align-items: center; gap: 12px; margin-bottom: 35px; }
+        .logo-area h2 { font-size: 1.25rem; font-weight: 800; color: var(--accent-gold); }
+        .nav-menu { display: flex; flex-direction: column; gap: 8px; flex: 1; }
+        .nav-item {
+            display: flex; align-items: center; gap: 12px; padding: 12px 16px; color: #94a3b8;
+            text-decoration: none; font-weight: 600; font-size: 0.9rem; border-radius: 8px; transition: all 0.2s;
+        }
+        .nav-item:hover, .nav-item.active { color: #fff; background: rgba(255, 255, 255, 0.05); }
+        .nav-item.active { border-left: 4px solid var(--accent-blue); background: rgba(56, 189, 248, 0.08); color: var(--accent-blue); }
+
+        .main-content { flex: 1; padding: 40px; overflow-y: auto; }
+        .top-header { margin-bottom: 30px; display: flex; justify-content: space-between; align-items: center; }
+        .top-header h1 { font-size: 1.75rem; font-weight: 800; }
+
+        .puzzle-arena { display: flex; gap: 30px; align-items: flex-start; flex-wrap: wrap; }
+        #puzzle-board {
+            display: grid; grid-template-columns: repeat(8, 60px); grid-template-rows: repeat(8, 60px);
+            border: 6px solid #1e293b; border-radius: 8px; box-shadow: 0 15px 35px rgba(0,0,0,0.5);
+        }
+
+        .square { display: flex; align-items: center; justify-content: center; font-size: 42px; cursor: pointer; user-select: none; }
+        .white-square { background: var(--square-white); }
+        .black-square { background: var(--square-black); }
+        .selected { background-color: var(--square-select) !important; }
+
+        .chess-piece.white-piece { color: #ffffff; text-shadow: 0 2px 4px rgba(0,0,0,0.4), 0 0 1px #000; }
+        .chess-piece.black-piece { color: #1a1a1a; text-shadow: 0 2px 4px rgba(0,0,0,0.2), 0 0 1px #fff; }
+
+        .puzzle-sidebar {
+            width: 380px; background: var(--card-dark); border-radius: 14px; padding: 25px;
+            border: 1px solid var(--border-color); min-height: 480px; display: flex; flex-direction: column;
+            justify-content: space-between; box-shadow: 0 10px 25px rgba(0,0,0,0.15);
+        }
+
+        .status-feedback { margin-top: 15px; padding: 14px; border-radius: 8px; font-weight: 600; text-align: center; display: none; }
+        .status-correct { background: rgba(46, 204, 113, 0.15); color: #2ecc71; border: 1px solid rgba(46, 204, 113, 0.3); }
+        .status-wrong { background: rgba(231, 76, 60, 0.15); color: #e74c3c; border: 1px solid rgba(231, 76, 60, 0.3); }
+        
+        .btn-action {
+            background: var(--accent-gold); color: #000; padding: 14px; width: 100%; border: none;
+            border-radius: 8px; font-weight: 700; cursor: pointer; margin-top: 20px; transition: all 0.2s;
+        }
+        .btn-action:hover { background: #ffe066; transform: translateY(-1px); }
+    </style>
+</head>
+<body>
+    <div class="dashboard-container">
+        <aside class="sidebar">
+            <div class="logo-area"><span>👑</span><h2>GRANDMASTER</h2></div>
+            <nav class="nav-menu">
+                <a href="dashboard.html" class="nav-item active"><span class="icon">🏠</span> Home</a>
+                <a href="play.html" class="nav-item"><span class="icon">🎮</span> Play <span class="badge neon">LIVE</span></a>
+                <a href="mode.html" class="nav-item"><span class="icon">⚔️</span> Mode <span class="badge neon">LIVE</span></a>
+                <a href="ai.html" class="nav-item"><span class="icon">🤖</span> Vs AI</a>
+                <a href="learning.html" class="nav-item"><span class="icon">📖</span>Learning</a>
+                <a href="daily-puzzle.html" class="nav-item"><span class="icon">📅</span> Daily Puzzle</a>
+                <a href="puzzle-quest.html" class="nav-item"><span class="icon">👑</span> Puzzle Quest</a>
+                <a href="puzzle-practice.html" class="nav-item"><span class="icon">🧩</span> Practice Mode</a>
+                <a href="analysis.html" class="nav-item"><span class="icon">📈</span> Game Analysis</a>
+                <a href="leaderboard.html" class="nav-item"><span class="icon">📊</span> Leaderboard</a>
+            </nav>
+        </aside>
+
+        <main class="main-content">
+            <header class="top-header"><h1>Daily Tactics Challenge</h1></header>
+            <div class="puzzle-arena">
+                <div id="puzzle-board"></div>
+                <div class="puzzle-sidebar">
+                    <div>
+                        <h2 style="color: var(--accent-gold); margin-bottom: 10px;">Find the Best Move!</h2>
+                        <p style="color: #94a3b8; line-height: 1.6; font-size: 0.95rem;">
+                            White's attack is roaring. Spot the crushing tactical breakthrough execution sequence to secure immediate victory.
+                        </p>
+                        <hr style="border: 0; border-top: 1px solid var(--border-color); margin: 20px 0;">
+                        <p style="margin-bottom: 8px;">🎯 Difficulty Rank: <b>1650 Elo</b></p>
+                        <p style="margin-bottom: 8px;">🏳️ Playing As: <b style="color: var(--accent-blue);">White to Move</b></p>
+                        <div id="feedback-box" class="status-feedback"></div>
+                    </div>
+                    <button id="reset-puzzle-btn" class="btn-action" style="background: #334155; color: #fff; display: none;" onclick="resetPuzzle()">TRY AGAIN</button>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <script>
+        const unicodePieces = {
+            'R': '♜', 'N': '♞', 'B': '♝', 'Q': '♛', 'K': '♚', 'P': '♟',
+            'r': '♖', 'n': '♘', 'b': '♗', 'q': '♕', 'k': '♔', 'p': '♙'
+        };
+
+        let boardState = [];
+        let selectedSquare = null;
+        let puzzleSolved = false;
+
+        // Solution keys
+        const targetFrom = { row: 1, col: 4 }; // e7 
+        const targetTo = { row: 0, col: 4 };   // e8=Q Mate
+
+        function initPuzzle() {
+            boardState = [
+                ['r', 'n', 'b', '', 'k', 'b', 'n', 'r'],
+                ['p', 'p', 'p', 'p', 'P', 'p', 'p', 'p'],
+                ['', '', '', '', '', '', '', ''],
+                ['', '', '', '', '', '', '', ''],
+                ['', '', '', '', '', '', '', ''],
+                ['', '', '', '', '', '', '', ''],
+                ['P', 'P', 'P', 'P', '', 'P', 'P', 'P'],
+                ['R', 'N', 'B', 'Q', 'K', 'B', 'N', 'R']
+            ];
+            selectedSquare = null;
+            puzzleSolved = false;
+            document.getElementById('feedback-box').style.display = 'none';
+            document.getElementById('reset-puzzle-btn').style.display = 'none';
+            renderBoard();
+        }
+
+        function renderBoard() {
+            const board = document.getElementById('puzzle-board');
+            board.innerHTML = '';
+            for(let r=0; r<8; r++) {
+                for(let c=0; c<8; c++) {
+                    const square = document.createElement('div');
+                    square.className = `square ${(r+c)%2===0 ? 'white-square' : 'black-square'}`;
+                    
+                    const piece = boardState[r][c];
+                    if(piece) {
+                        const pieceSpan = document.createElement('span');
+                        pieceSpan.className = `chess-piece ${piece === piece.toUpperCase() ? 'black-piece' : 'white-piece'}`;
+                        pieceSpan.innerHTML = unicodePieces[piece];
+                        square.appendChild(pieceSpan);
+                    }
+
+                    if(selectedSquare && selectedSquare.row === r && selectedSquare.col === c) {
+                        square.classList.add('selected');
+                    }
+
+                    square.onclick = () => handleSquareClick(r, c);
+                    board.appendChild(square);
+                }
+            }
+        }
+
+        function handleSquareClick(r, c) {
+            if (puzzleSolved) return;
+
+            if (selectedSquare) {
+                if (selectedSquare.row === targetFrom.row && selectedSquare.col === targetFrom.col && r === targetTo.row && c === targetTo.col) {
+                    // Correct answer
+                    boardState[r][c] = boardState[selectedSquare.row][selectedSquare.col];
+                    boardState[selectedSquare.row][selectedSquare.col] = '';
+                    selectedSquare = null;
+                    puzzleSolved = true;
+                    renderBoard();
+                    showFeedback(true, "🎉 Excellent! You found the crushing tactical sequence.");
+                    playAudioNotification(600);
+                } else {
+                    showFeedback(false, "❌ Incorrect move. That loses the advantage. Try again!");
+                    selectedSquare = null;
+                    renderBoard();
+                    playAudioNotification(150);
+                }
+                return;
+            }
+
+            // Target piece selection logic
+            const piece = boardState[r][c];
+            if (piece) {
+                selectedSquare = { row: r, col: c };
+                renderBoard();
+            }
+        }
+
+        function showFeedback(isCorrect, message) {
+            const feedbackBox = document.getElementById('feedback-box');
+            feedbackBox.innerText = message;
+            feedbackBox.className = `status-feedback ${isCorrect ? 'status-correct' : 'status-wrong'}`;
+            feedbackBox.style.display = 'block';
+            if (!isCorrect) document.getElementById('reset-puzzle-btn').style.display = 'block';
+        }
+
+        function resetPuzzle() { initPuzzle(); }
+
+        function playAudioNotification(freq) {
+            try {
+                const ctx = new (window.AudioContext || window.webkitAudioContext)();
+                const osc = ctx.createOscillator();
+                const gain = ctx.createGain();
+                osc.type = 'sine'; osc.frequency.setValueAtTime(freq, ctx.currentTime);
+                gain.gain.setValueAtTime(0.05, ctx.currentTime);
+                gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.1);
+                osc.connect(gain); gain.connect(ctx.destination);
+                osc.start(); osc.stop(ctx.currentTime + 0.1);
+            } catch(e){}
+        }
+
+        initPuzzle();
+    </script>
+</body>
+</html>
